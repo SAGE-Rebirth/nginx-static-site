@@ -1,0 +1,44 @@
+pipeline {
+
+    agent any
+
+    environment {
+        DOCKERHUB_CREDENTIALS = credentials('dockerhub-credentials-id')
+        GITHUB_TOKEN = credentials('gh-token')
+        DOCKERHUB_REPO = 'sage17rebirth/nginx-static-site'
+        GITHUB_REPO = 'nginx-static-site'
+        TAG = 'latest'
+    }
+
+    triggers {
+        pollSCM('* * * * *')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git(
+                    url: "https://github.com/SAGE-Rebirth/${GITHUB_REPO}.git",
+                    branch: 'main',
+                    credentialsId: 'gh-token'
+                )
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh "docker build -t ${DOCKERHUB_REPO}:${TAG} -f ${GITHUB_REPO}/Dockerfile ${GITHUB_REPO}"
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials-id', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_PASS')]) {
+                    sh "echo ${DOCKERHUB_PASS} | docker login -u ${DOCKERHUB_USER} --password-stdin"
+                    sh "docker push ${DOCKERHUB_REPO}:${TAG}"
+                }
+            }
+        }
+
+    }
+}
