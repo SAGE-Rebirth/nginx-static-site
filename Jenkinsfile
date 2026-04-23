@@ -27,7 +27,11 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                sh "docker build -t ${DOCKERHUB_REPO}:${TAG} -f ${GITHUB_REPO}/Dockerfile ${GITHUB_REPO}"
+                sh """
+                pwd
+                ls -las
+                docker build -t ${DOCKERHUB_REPO}:${TAG} .
+                """
             }
         }
 
